@@ -962,7 +962,7 @@ const UI = {
     zoomOut: "Zoom out (−)",
     zoomReset: "Reset to 100% (0)",
     zoomFit: "Fit the whole tree in the window",
-    zoomHint: "Scroll to zoom · drag to pan",
+    zoomHint: "Wheel/pinch to zoom · slide or drag to pan",
     highlightShort: "Programme",
     highlightShortOn: "✓ Programme",
     backToTree: "← Back to the tree",
@@ -1006,7 +1006,7 @@ const UI = {
     zoomOut: "Zoom arrière (−)",
     zoomReset: "Revenir à 100 % (0)",
     zoomFit: "Ajuster l'arbre à la fenêtre",
-    zoomHint: "Molette pour zoomer · glisser pour déplacer",
+    zoomHint: "Molette/pincement pour zoomer · glisser pour déplacer",
     highlightShort: "MPSI/MP",
     highlightShortOn: "✓ MPSI/MP",
     backToTree: "← Retour à l'arbre",
@@ -2191,13 +2191,18 @@ export default function MathMap() {
     anchorRef.current = null;
   }, [scale]);
 
-  // Mouse wheel zooms toward the cursor (Ctrl/⌘ + wheel is also how trackpad pinch
-  // arrives); +, -, 0 keys zoom too. Native listener: React's onWheel is passive,
-  // so it cannot preventDefault the page zoom.
+  // Zooming: a real mouse wheel (discrete notches) or a trackpad pinch (Ctrl/⌘ + wheel,
+  // which is how pinch arrives) zooms toward the cursor; a plain touchpad two-finger
+  // slide keeps the native scroll = panning. +, -, 0 keys zoom too. Native listener:
+  // React's onWheel is passive, so it cannot preventDefault the page zoom.
   useEffect(() => {
     const el = paneRef.current;
     if (!el) return;
     const onWheel = (e) => {
+      const pinch = e.ctrlKey || e.metaKey;
+      // Discrete wheel notch: line-mode deltas, or pixel-mode with a large vertical jump and no horizontal part.
+      const wheelNotch = e.deltaX === 0 && (e.deltaMode === 1 || (e.deltaMode === 0 && Math.abs(e.deltaY) >= 40));
+      if (!pinch && !wheelNotch) return; // touchpad slide (or horizontal scroll) pans natively
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 120 : 1;
       const d = Math.max(-120, Math.min(120, e.deltaY * unit));
