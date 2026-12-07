@@ -962,7 +962,7 @@ const UI = {
     zoomOut: "Zoom out (−)",
     zoomReset: "Reset to 100% (0)",
     zoomFit: "Fit the whole tree in the window",
-    zoomHint: "Ctrl/⌘ + scroll",
+    zoomHint: "Scroll to zoom · drag to pan",
     highlightShort: "Programme",
     highlightShortOn: "✓ Programme",
     backToTree: "← Back to the tree",
@@ -1005,7 +1005,7 @@ const UI = {
     zoomOut: "Zoom arrière (−)",
     zoomReset: "Revenir à 100 % (0)",
     zoomFit: "Ajuster l'arbre à la fenêtre",
-    zoomHint: "Ctrl/⌘ + molette",
+    zoomHint: "Molette pour zoomer · glisser pour déplacer",
     highlightShort: "MPSI/MP",
     highlightShortOn: "✓ MPSI/MP",
     backToTree: "← Retour à l'arbre",
@@ -2189,15 +2189,16 @@ export default function MathMap() {
     anchorRef.current = null;
   }, [scale]);
 
-  // Ctrl/⌘ + wheel (this is also how trackpad pinch arrives) and the +, -, 0 keys.
-  // Native listener: React's onWheel is passive, so it cannot preventDefault the page zoom.
+  // Mouse wheel zooms toward the cursor (Ctrl/⌘ + wheel is also how trackpad pinch
+  // arrives); +, -, 0 keys zoom too. Native listener: React's onWheel is passive,
+  // so it cannot preventDefault the page zoom.
   useEffect(() => {
     const el = paneRef.current;
     if (!el) return;
     const onWheel = (e) => {
-      if (!(e.ctrlKey || e.metaKey)) return; // plain scroll stays plain scroll
       e.preventDefault();
-      const d = Math.max(-60, Math.min(60, e.deltaY));
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 120 : 1;
+      const d = Math.max(-120, Math.min(120, e.deltaY * unit));
       zoomBy(Math.exp(-d * 0.005), { x: e.clientX, y: e.clientY });
     };
     const onKey = (e) => {
@@ -2215,6 +2216,57 @@ export default function MathMap() {
       window.removeEventListener("keydown", onKey);
     };
   }, [zoomBy, view]);
+
+  // Drag with the mouse to pan the tree vertically and horizontally.
+  // A drag that moved more than a few pixels swallows the following click so
+  // nodes are not selected when the user just panned.
+  useEffect(() => {
+    const el = paneRef.current;
+    if (!el) return;
+    let drag = null; // { startX, startY, scrollLeft, scrollTop, moved }
+    const suppressClickRef = { current: false };
+    const onClickCapture = (e) => {
+      if (suppressClickRef.current) {
+        suppressClickRef.current = false;
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    };
+    const onMouseDown = (e) => {
+      if (e.button !== 0) return;
+      drag = { startX: e.clientX, startY: e.clientY, scrollLeft: el.scrollLeft, scrollTop: el.scrollTop, moved: false };
+    };
+    const onMouseMove = (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(dx, dy) < 4) return; // plain click, not a drag
+      if (!drag.moved) {
+        drag.moved = true;
+        el.style.cursor = "grabbing";
+        el.style.userSelect = "none";
+      }
+      el.scrollLeft = drag.scrollLeft - dx;
+      el.scrollTop = drag.scrollTop - dy;
+    };
+    const onMouseUp = () => {
+      if (!drag) return;
+      if (drag.moved) suppressClickRef.current = true;
+      el.style.cursor = "grab";
+      el.style.userSelect = "";
+      drag = null;
+    };
+    el.addEventListener("click", onClickCapture, true);
+    el.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => {
+      el.removeEventListener("click", onClickCapture, true);
+      el.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [view]);
 
   // Two-finger pinch on touch screens (one finger keeps scrolling natively via touch-action: pan-x pan-y).
   useEffect(() => {
@@ -2663,7 +2715,7 @@ export default function MathMap() {
       <div style={{ display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
         {view === "tree" ? (
         <div style={{ flex: 1, minWidth: 0, position: "relative" }}>
-          <div ref={paneRef} style={{ position: "absolute", inset: 0, overflow: "auto", overscrollBehavior: "contain", touchAction: "pan-x pan-y", padding: `${PAD_T}px ${PAD_R}px ${PAD_B}px ${PAD_L}px` }}>
+          <div ref={paneRef} style={{ position: "absolute", inset: 0, overflow: "auto", overscrollBehavior: "contain", touchAction: "pan-x pan-y", cursor: "grab", padding: `${PAD_T}px ${PAD_R}px ${PAD_B}px ${PAD_L}px` }}>
           <svg width={dims.w * scale} height={dims.h * scale} viewBox={`0 0 ${dims.w} ${dims.h}`} style={{ display: "block", ...(isMobile ? { userSelect: "none", WebkitUserSelect: "none", WebkitTapHighlightColor: "transparent" } : {}) }}>
             {branchOrder.map((b) => {
               const nodesInBranch = byBranch[b];
