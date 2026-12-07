@@ -967,6 +967,7 @@ const UI = {
     highlightShortOn: "✓ Programme",
     backToTree: "← Back to the tree",
     openInfo: "Show details",
+    unselect: "Unselect node",
     axioms: "Complete axioms",
     axiomsNone: "None — a set carries no structure.",
     thmTab: "Theorems",
@@ -1010,6 +1011,7 @@ const UI = {
     highlightShortOn: "✓ MPSI/MP",
     backToTree: "← Retour à l'arbre",
     openInfo: "Afficher les détails",
+    unselect: "Désélectionner le nœud",
     axioms: "Axiomes complets",
     axiomsNone: "Aucun — un ensemble n'a pas de structure.",
     thmTab: "Théorèmes",
@@ -2094,7 +2096,7 @@ export default function MathMap() {
   }, []);
   const t = UI[lang];
   const isMobile = useIsMobile();
-  const [panelOpen, setPanelOpen] = useState(false); // mobile only: full-screen info panel
+  const [panelOpen, setPanelOpen] = useState(false); // mobile only: full-screen info panel overlay
   const panelRef = useRef(null);
   const searchRef = useRef(null);
   const panelOpenerRef = useRef(null);
@@ -2103,9 +2105,9 @@ export default function MathMap() {
 
   const [axOpen, setAxOpen] = useState(false); // folded "complete axioms" section
 
-  // leaving the mobile layout (rotate / resize) closes the overlay
+  // switching layout (rotate / resize) adapts the pane: side pane on desktop, closed overlay on mobile
   useEffect(() => {
-    if (!isMobile) setPanelOpen(false);
+    setPanelOpen(!isMobile);
   }, [isMobile]);
   useEffect(() => {
     if (!isMobile || !panelOpen) {
@@ -2818,7 +2820,8 @@ export default function MathMap() {
         </div>
         ) : thmListEl}
 
-        {(!isMobile || panelOpen) && (
+        {/* desktop: the pane shows iff a node is selected (theorems view always shows it); mobile: overlay via panelOpen */}
+        {(isMobile ? panelOpen : view === "tree" ? !!selNode : true) && (
         <div
           ref={isMobile ? panelRef : undefined}
           className={isMobile ? "mm-panel-m" : undefined}
@@ -2830,6 +2833,18 @@ export default function MathMap() {
             ? { position: "fixed", top: 0, left: 0, right: 0, zIndex: 50, background: "#fbf9f4", overflowY: "auto", overscrollBehavior: "contain" }
             : { width: 360, flexShrink: 0, borderLeft: "1px solid #d8d2c2", padding: "24px 22px", background: "#fbf9f4", overflowY: "auto", overscrollBehavior: "contain" }}
         >
+          {!isMobile && view === "tree" && selNode && (
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 2 }}>
+              <button
+                onClick={() => setSelected(null)}
+                title={t.unselect}
+                aria-label={t.unselect}
+                style={{ width: 26, height: 26, display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid #c9c2ae", borderRadius: 3, background: "#fff", color: "#4a4638", fontSize: 12, lineHeight: 1, cursor: "pointer", padding: 0 }}
+              >
+                ✕
+              </button>
+            </div>
+          )}
           {isMobile && (
             <div style={{ position: "sticky", top: 0, zIndex: 1, background: "#fbf9f4", borderBottom: "1px solid #d8d2c2", padding: "10px 12px" }}>
               <button
