@@ -1043,6 +1043,7 @@ const UI = {
     thmVia: "via",
     openInTree: "Open in the tree",
     backToList: "← Back to the list",
+    issues: "Issues",
   },
   fr: {
     title: "Carte des structures et concepts mathématiques",
@@ -1087,6 +1088,7 @@ const UI = {
     thmVia: "via",
     openInTree: "Ouvrir dans l'arbre",
     backToList: "← Retour à la liste",
+    issues: "Signaler un problème",
   },
 };
 
@@ -2369,11 +2371,17 @@ export default function MathMap() {
   useEffect(() => {
     const el = paneRef.current;
     if (!el) return;
+    let lastWheelAt = 0;
     const onWheel = (e) => {
       const pinch = e.ctrlKey || e.metaKey;
-      // Discrete wheel notch: line-mode deltas, or pixel-mode with a large vertical jump and no horizontal part.
-      const wheelNotch = e.deltaX === 0 && (e.deltaMode === 1 || (e.deltaMode === 0 && Math.abs(e.deltaY) >= 40));
-      if (!pinch && !wheelNotch) return; // touchpad slide (or horizontal scroll) pans natively
+      const now = performance.now();
+      // a touchpad flick / momentum scroll arrives as a fast burst of small pixel deltas;
+      // a real mouse notch is isolated (notches are never closer than ~80 ms)
+      const burst = now - lastWheelAt < 80;
+      lastWheelAt = now;
+      // Discrete wheel notch: line-mode deltas, or an isolated large pixel-mode jump with no horizontal part.
+      const wheelNotch = e.deltaX === 0 && (e.deltaMode === 1 || (e.deltaMode === 0 && Math.abs(e.deltaY) >= 40 && !burst));
+      if (!pinch && !wheelNotch) return; // touchpad slide/flick (or horizontal scroll) pans natively
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 120 : 1;
       const d = Math.max(-120, Math.min(120, e.deltaY * unit));
@@ -3152,7 +3160,7 @@ export default function MathMap() {
         <span style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
           <a href="mailto:mael+mathmap@porret.eu" style={{ color: "#4a4638" }}>mael+mathmap@porret.eu</a>
           <a href="https://github.com/XibalbaM/Mathmap" target="_blank" rel="noopener noreferrer" style={{ color: "#4a4638" }}>GitHub ↗</a>
-          <a href="https://github.com/XibalbaM/Mathmap/issues" target="_blank" rel="noopener noreferrer" style={{ color: "#4a4638" }}>Issues ↗</a>
+          <a href="https://github.com/XibalbaM/Mathmap/issues" target="_blank" rel="noopener noreferrer" style={{ color: "#4a4638" }}>{t.issues} ↗</a>
         </span>
       </div>
     </div>

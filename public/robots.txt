@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://xibalbaM.github.io/Mathmap/sitemap.xml
+Sitemap: https://mathmap.porret.eu/sitemap.xml
