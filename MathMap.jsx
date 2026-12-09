@@ -2975,6 +2975,11 @@ export default function MathMap() {
         </div>
         )}
       </div>
+
+      <div style={{ flexShrink: 0, padding: isMobile ? "6px 12px" : "8px 36px", borderTop: "1px solid #d8d2c2", fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#8a8578", display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <span>© 2026 Maël PORRET</span>
+        <a href="mailto:mael+mathmap@porret.eu" style={{ color: "#4a4638" }}>mael+mathmap@porret.eu</a>
+      </div>
     </div>
   );
 }
