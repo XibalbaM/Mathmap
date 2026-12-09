@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      /* the app is a full-viewport flex layout with its own internal scroll panes:
+         the page itself must never scroll */
+      html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #f7f4ee; }
+      #root { height: 100%; }
+    </style>
     <meta name="author" content="Maël PORRET" />
     <title>MathMap · Interactive map of prépa mathematics (CPGE) — Carte des maths</title>
     <meta name="description" content="MathMap is an interactive, bilingual (EN/FR) map of the mathematics taught in French classes préparatoires (CPGE — MPSI, MP, MP*, PCSI, BCPST) and useful to English-speaking students: every concept, theorem and proof link in one zoomable tree. Carte interactive des mathématiques de prépa. © 2026 Maël PORRET · mael+mathmap@porret.eu" />
